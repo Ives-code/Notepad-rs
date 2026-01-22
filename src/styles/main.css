@@ -1,0 +1,205 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+/* Tokyo Night 主题 (默认深色) */
+:root,
+[data-theme="tokyo-night"] {
+  --bg-primary: #1a1b26;
+  --bg-secondary: #16161e;
+  --bg-tertiary: #1f2335;
+  --bg-hover: #292e42;
+  --bg-active: #3b4261;
+  
+  --text-primary: #c0caf5;
+  --text-secondary: #a9b1d6;
+  --text-muted: #565f89;
+  --text-accent: #7aa2f7;
+  
+  --border-color: #292e42;
+  --border-active: #7aa2f7;
+  
+  --accent-blue: #7aa2f7;
+  --accent-purple: #bb9af7;
+  --accent-green: #9ece6a;
+  --accent-orange: #ff9e64;
+  --accent-red: #f7768e;
+  --accent-cyan: #7dcfff;
+  --accent-yellow: #e0af68;
+  
+  --tab-height: 36px;
+  --menu-height: 32px;
+  --statusbar-height: 24px;
+  
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Dracula 主题 */
+[data-theme="dracula"] {
+  --bg-primary: #282a36;
+  --bg-secondary: #21222c;
+  --bg-tertiary: #343746;
+  --bg-hover: #44475a;
+  --bg-active: #6272a4;
+  
+  --text-primary: #f8f8f2;
+  --text-secondary: #e0e0e0;
+  --text-muted: #6272a4;
+  --text-accent: #bd93f9;
+  
+  --border-color: #44475a;
+  --border-active: #bd93f9;
+  
+  --accent-blue: #8be9fd;
+  --accent-purple: #bd93f9;
+  --accent-green: #50fa7b;
+  --accent-orange: #ffb86c;
+  --accent-red: #ff5555;
+  --accent-cyan: #8be9fd;
+  --accent-yellow: #f1fa8c;
+}
+
+/* One Dark 主题 */
+[data-theme="one-dark"] {
+  --bg-primary: #282c34;
+  --bg-secondary: #21252b;
+  --bg-tertiary: #2c313a;
+  --bg-hover: #3e4451;
+  --bg-active: #4b5263;
+  
+  --text-primary: #abb2bf;
+  --text-secondary: #9da5b4;
+  --text-muted: #5c6370;
+  --text-accent: #61afef;
+  
+  --border-color: #3e4451;
+  --border-active: #61afef;
+  
+  --accent-blue: #61afef;
+  --accent-purple: #c678dd;
+  --accent-green: #98c379;
+  --accent-orange: #d19a66;
+  --accent-red: #e06c75;
+  --accent-cyan: #56b6c2;
+  --accent-yellow: #e5c07b;
+}
+
+/* GitHub Light 主题 */
+[data-theme="github-light"] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #f0f2f5;
+  --bg-hover: #e8eaed;
+  --bg-active: #d0d7de;
+  
+  --text-primary: #24292f;
+  --text-secondary: #57606a;
+  --text-muted: #8c959f;
+  --text-accent: #0969da;
+  
+  --border-color: #d0d7de;
+  --border-active: #0969da;
+  
+  --accent-blue: #0969da;
+  --accent-purple: #8250df;
+  --accent-green: #1a7f37;
+  --accent-orange: #bc4c00;
+  --accent-red: #cf222e;
+  --accent-cyan: #0550ae;
+  --accent-yellow: #9a6700;
+}
+
+/* Solarized Light 主题 */
+[data-theme="solarized-light"] {
+  --bg-primary: #fdf6e3;
+  --bg-secondary: #eee8d5;
+  --bg-tertiary: #e8e2cf;
+  --bg-hover: #ddd6c3;
+  --bg-active: #d0c9b6;
+  
+  --text-primary: #657b83;
+  --text-secondary: #586e75;
+  --text-muted: #93a1a1;
+  --text-accent: #268bd2;
+  
+  --border-color: #d0c9b6;
+  --border-active: #268bd2;
+  
+  --accent-blue: #268bd2;
+  --accent-purple: #6c71c4;
+  --accent-green: #859900;
+  --accent-orange: #cb4b16;
+  --accent-red: #dc322f;
+  --accent-cyan: #2aa198;
+  --accent-yellow: #b58900;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-hover);
+  border-radius: 5px;
+  border: 2px solid var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bg-active);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--bg-secondary);
+}
+
+::selection {
+  background: rgba(122, 162, 247, 0.3);
+}
+
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+button:focus {
+  outline: none;
+}
+
+input {
+  font-family: var(--font-ui);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
