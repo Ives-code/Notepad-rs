@@ -31,6 +31,81 @@ JavaScript, TypeScript, Python, Rust, HTML, CSS, JSON, Markdown, XML, SQL, Java,
 - [Node.js](https://nodejs.org/) (18+)
 - [pnpm](https://pnpm.io/) or npm
 
+## System Dependencies
+
+### Linux
+
+Building on Linux requires the following system dependencies:
+
+**Ubuntu/Debian:**
+```bash
+sudo apt update
+sudo apt install -y \
+  libwebkit2gtk-4.1-dev \
+  build-essential \
+  curl \
+  wget \
+  file \
+  libssl-dev \
+  libgtk-3-dev \
+  libayatana-appindicator3-dev \
+  librsvg2-dev \
+  libglib2.0-dev \
+  libpango1.0-dev \
+  libatk1.0-dev \
+  libcairo-gobject2 \
+  libgdk-pixbuf2.0-dev \
+  xdg-utils
+```
+
+**Fedora:**
+```bash
+sudo dnf install -y \
+  webkit2gtk4.1-devel \
+  openssl-devel \
+  curl \
+  wget \
+  file \
+  libappindicator \
+  librsvg2-devel \
+  glib2-devel \
+  pango-devel \
+  atk-devel \
+  cairo-gobject-devel \
+  gdk-pixbuf2-devel \
+  xdg-utils
+```
+
+**Arch Linux:**
+```bash
+sudo pacman -S --needed \
+  webkit2gtk \
+  base-devel \
+  curl \
+  wget \
+  file \
+  openssl \
+  libappindicator \
+  librsvg \
+  glib2 \
+  pango \
+  atk \
+  cairo \
+  gdk-pixbuf2 \
+  xdg-utils
+```
+
+### macOS
+
+macOS typically doesn't require additional system dependencies, but make sure Xcode Command Line Tools are installed:
+```bash
+xcode-select --install
+```
+
+### Windows
+
+Windows requires [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+
 ## Installing Dependencies
 
 ```bash

@@ -31,6 +31,81 @@ JavaScript, TypeScript, Python, Rust, HTML, CSS, JSON, Markdown, XML, SQL, Java,
 - [Node.js](https://nodejs.org/) (18+)
 - [pnpm](https://pnpm.io/) 或 npm
 
+## 系统依赖
+
+### Linux
+
+在 Linux 系统上构建需要安装以下系统依赖：
+
+**Ubuntu/Debian:**
+```bash
+sudo apt update
+sudo apt install -y \
+  libwebkit2gtk-4.1-dev \
+  build-essential \
+  curl \
+  wget \
+  file \
+  libssl-dev \
+  libgtk-3-dev \
+  libayatana-appindicator3-dev \
+  librsvg2-dev \
+  libglib2.0-dev \
+  libpango1.0-dev \
+  libatk1.0-dev \
+  libcairo-gobject2 \
+  libgdk-pixbuf2.0-dev \
+  xdg-utils
+```
+
+**Fedora:**
+```bash
+sudo dnf install -y \
+  webkit2gtk4.1-devel \
+  openssl-devel \
+  curl \
+  wget \
+  file \
+  libappindicator \
+  librsvg2-devel \
+  glib2-devel \
+  pango-devel \
+  atk-devel \
+  cairo-gobject-devel \
+  gdk-pixbuf2-devel \
+  xdg-utils
+```
+
+**Arch Linux:**
+```bash
+sudo pacman -S --needed \
+  webkit2gtk \
+  base-devel \
+  curl \
+  wget \
+  file \
+  openssl \
+  libappindicator \
+  librsvg \
+  glib2 \
+  pango \
+  atk \
+  cairo \
+  gdk-pixbuf2 \
+  xdg-utils
+```
+
+### macOS
+
+macOS 通常不需要额外安装系统依赖，但确保已安装 Xcode Command Line Tools：
+```bash
+xcode-select --install
+```
+
+### Windows
+
+Windows 上需要安装 [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。
+
 ## 安装依赖
 
 ```bash
