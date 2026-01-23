@@ -45,11 +45,18 @@ const handleMiddleClick = async (e: MouseEvent, tabId: string) => {
     store.closeTab(tabId); 
   } 
 };
+
+const handleDoubleClick = (e: MouseEvent) => {
+  // 确保双击的是容器本身，而不是标签或按钮
+  if (e.target === e.currentTarget) {
+    handleNewTab();
+  }
+};
 </script>
 
 <template>
   <div class="tab-bar">
-    <div class="tabs-container">
+    <div class="tabs-container" @dblclick="handleDoubleClick">
       <div v-for="tab in store.state.tabs" :key="tab.id" class="tab" :class="{ active: tab.id === store.state.activeTabId }" @click="handleTabClick(tab.id)" @mousedown="handleMiddleClick($event, tab.id)">
         <span class="tab-icon">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
