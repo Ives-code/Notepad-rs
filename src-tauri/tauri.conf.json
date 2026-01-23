@@ -55,11 +55,144 @@
       },
       "frameworks": [],
       "minimumSystemVersion": "10.13"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": ["txt", "text", "log"],
+        "name": "Text Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["json"],
+        "name": "JSON Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["xml"],
+        "name": "XML Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["yaml", "yml"],
+        "name": "YAML Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["toml"],
+        "name": "TOML Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["ini", "conf", "cfg", "config"],
+        "name": "Configuration File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["js", "mjs", "cjs"],
+        "name": "JavaScript File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["ts", "mts", "cts"],
+        "name": "TypeScript File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["jsx", "tsx"],
+        "name": "React File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["vue"],
+        "name": "Vue File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["html", "htm"],
+        "name": "HTML Document",
+        "role": "Editor"
+      },
+      {
+        "ext": ["css", "scss", "sass", "less"],
+        "name": "Stylesheet",
+        "role": "Editor"
+      },
+      {
+        "ext": ["py", "pyw"],
+        "name": "Python File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["rs"],
+        "name": "Rust File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["go"],
+        "name": "Go File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["java"],
+        "name": "Java File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["c", "h"],
+        "name": "C File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["cpp", "cc", "cxx", "hpp"],
+        "name": "C++ File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["rb"],
+        "name": "Ruby File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["php"],
+        "name": "PHP File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["sql"],
+        "name": "SQL File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["sh", "bash", "zsh"],
+        "name": "Shell Script",
+        "role": "Editor"
+      },
+      {
+        "ext": ["swift"],
+        "name": "Swift File",
+        "role": "Editor"
+      },
+      {
+        "ext": ["kt", "kts"],
+        "name": "Kotlin File",
+        "role": "Editor"
+      }
+    ]
   },
   "plugins": {
     "shell": {
       "open": true
+    },
+    "deep-link": {
+      "mobile": [],
+      "desktop": {
+        "schemes": ["notepad-rs"]
+      }
     }
   }
 }

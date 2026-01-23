@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalPosition, LogicalSize } from "@tauri-apps/api/window";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import MenuBar from "./components/MenuBar.vue";
 import TabBar from "./components/TabBar.vue";
 import Editor from "./components/Editor.vue";
@@ -222,6 +223,20 @@ const stopAutoSave = () => {
 };
 
 let unlistenDrop: UnlistenFn | null = null;
+let unlistenOpenFile: UnlistenFn | null = null;
+
+// 处理启动时通过命令行传入的文件
+const handlePendingFiles = async () => {
+  try {
+    const pendingFiles = await invoke<string[]>("get_pending_files");
+    console.log("Pending files from command line:", pendingFiles);
+    for (const filePath of pendingFiles) {
+      await openFile(filePath);
+    }
+  } catch (error) {
+    console.error("Failed to get pending files:", error);
+  }
+};
 
 onMounted(async () => {
   window.addEventListener("keydown", handleKeydown);
@@ -232,6 +247,9 @@ onMounted(async () => {
   
   // 恢复临时文件
   await restoreTempFiles();
+  
+  // 处理启动时通过命令行传入的文件
+  await handlePendingFiles();
   
   // 启动自动保存
   startAutoSave();
@@ -266,6 +284,22 @@ onMounted(async () => {
       isDragging.value = false;
     }
   });
+
+  // 监听从系统传入的文件打开事件（macOS 双击文件打开）
+  unlistenOpenFile = await listen<string>("open-file", async (event) => {
+    console.log("Received open-file event:", event.payload);
+    await openFile(event.payload);
+    // 将窗口置于前台
+    const window = getCurrentWindow();
+    await window.setFocus();
+  });
+
+  // 通知后端前端已准备好接收文件（处理 macOS "打开方式" 的情况）
+  try {
+    await invoke("on_file_listener_ready");
+  } catch (error) {
+    console.error("Failed to notify backend:", error);
+  }
 });
 
 onUnmounted(() => {
@@ -279,6 +313,10 @@ onUnmounted(() => {
   // 取消监听文件拖放事件
   if (unlistenDrop) {
     unlistenDrop();
+  }
+  // 取消监听文件打开事件
+  if (unlistenOpenFile) {
+    unlistenOpenFile();
   }
 });
 

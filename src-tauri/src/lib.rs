@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct FileInfo {
@@ -321,12 +323,64 @@ fn clear_all_temp_files() -> Result<(), String> {
     Ok(())
 }
 
+// 应用状态，用于存储待打开的文件路径
+#[derive(Default)]
+struct AppState {
+    pending_files: Arc<Mutex<Vec<String>>>,
+}
+
+// 当前端准备好接收文件时调用此函数
+#[tauri::command]
+fn on_file_listener_ready(app: AppHandle) {
+    let state = app.state::<AppState>();
+    let pending_files = state.pending_files.lock().unwrap();
+    
+    if !pending_files.is_empty() {
+        // 发送所有待打开的文件到前端
+        for file_path in pending_files.iter() {
+            let _ = app.emit("open-file", file_path.clone());
+        }
+    }
+}
+
+// 获取待打开的文件列表（用于启动时的命令行参数）
+#[tauri::command]
+fn get_pending_files(app: AppHandle) -> Vec<String> {
+    let state = app.state::<AppState>();
+    let mut pending = state.pending_files.lock().unwrap();
+    let files = pending.clone();
+    pending.clear();
+    files
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let app_state = AppState::default();
+    
     tauri::Builder::default()
+        .manage(app_state)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_deep_link::init())
+        .setup(|app| {
+            // 处理应用启动时通过命令行传入的文件路径
+            let args: Vec<String> = std::env::args().collect();
+            let state = app.state::<AppState>();
+            let mut pending = state.pending_files.lock().unwrap();
+            
+            for arg in args.iter().skip(1) {
+                // 跳过以 - 开头的参数（命令行选项）
+                if !arg.starts_with('-') {
+                    let path = PathBuf::from(arg);
+                    if path.exists() && path.is_file() {
+                        pending.push(arg.clone());
+                    }
+                }
+            }
+
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             read_file,
             save_file,
@@ -338,8 +392,38 @@ pub fn run() {
             load_temp_files,
             delete_temp_file,
             get_next_untitled_number,
-            clear_all_temp_files
+            clear_all_temp_files,
+            get_pending_files,
+            on_file_listener_ready
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            // 处理 macOS 的 open-file 事件
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                let state = app_handle.state::<AppState>();
+                let mut pending = state.pending_files.lock().unwrap();
+                
+                for url in urls {
+                    // URL 格式为 file:///path/to/file
+                    if let Ok(path) = url.to_file_path() {
+                        if let Some(path_str) = path.to_str() {
+                            let file_path = path_str.to_string();
+                            // 先存储到状态中
+                            pending.push(file_path.clone());
+                            // 同时尝试发送事件（如果前端已准备好）
+                            let _ = app_handle.emit("open-file", file_path);
+                        }
+                    }
+                }
+            }
+            
+            // 忽略未使用的变量警告
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = app_handle;
+                let _ = event;
+            }
+        });
 }
