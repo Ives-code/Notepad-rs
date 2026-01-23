@@ -30,8 +30,16 @@ interface Menu {
   items: MenuItem[];
 }
 
-const handleNewFile = () => {
-  store.createTab();
+const handleNewFile = async () => {
+  try {
+    const untitledNumber = await invoke<number>("get_next_untitled_number");
+    const name = `Untitled${untitledNumber}`;
+    store.createTab(name, "", null, "plaintext", true);
+  } catch (error) {
+    console.error("Failed to create new temp file:", error);
+    // 如果失败，使用默认名称
+    store.createTab("Untitled", "", null, "plaintext", true);
+  }
   closeMenu();
 };
 
@@ -92,6 +100,16 @@ const handleSaveAs = async () => {
         await invoke("save_file", { path: filePath, content: tab.content });
         const name = await invoke<string>("get_file_name", { path: filePath });
         const language = await invoke<string>("detect_language", { path: filePath });
+        
+        // 如果是临时文件，保存后删除临时文件缓存
+        if (tab.isTempFile) {
+          try {
+            await invoke("delete_temp_file", { fileId: tab.id });
+          } catch (deleteError) {
+            console.error("Failed to delete temp file:", deleteError);
+          }
+        }
+        
         store.markTabSaved(tab.id, filePath, name);
         store.updateTabLanguage(tab.id, language);
       } catch (saveError) {
@@ -105,6 +123,12 @@ const handleSaveAs = async () => {
   }
 };
 
+const handleGoToStartPage = () => {
+  closeMenu();
+  // 显示欢迎屏幕，但不关闭标签页
+  store.showWelcomeScreen();
+};
+
 const menus = computed<Menu[]>(() => [
   {
     label: t.value.file,
@@ -115,7 +139,21 @@ const menus = computed<Menu[]>(() => [
       { label: t.value.save, shortcut: shortcut("⌘S", "Ctrl+S"), action: handleSaveFile },
       { label: t.value.saveAs, shortcut: shortcut("⇧⌘S", "Ctrl+Shift+S"), action: handleSaveAs },
       { divider: true, label: "" },
-      { label: t.value.closeTab, shortcut: shortcut("⌘W", "Ctrl+W"), action: () => { if (store.activeTab.value) store.closeTab(store.activeTab.value.id); closeMenu(); } },
+      { label: t.value.closeTab, shortcut: shortcut("⌘W", "Ctrl+W"), action: async () => { 
+        if (store.activeTab.value) {
+          const tab = store.activeTab.value;
+          // 如果是临时文件，删除临时文件缓存
+          if (tab.isTempFile && !tab.path) {
+            try {
+              await invoke("delete_temp_file", { fileId: tab.id });
+            } catch (error) {
+              console.error("Failed to delete temp file:", error);
+            }
+          }
+          store.closeTab(tab.id);
+        }
+        closeMenu(); 
+      } },
     ],
   },
   {
@@ -198,7 +236,14 @@ const menus = computed<Menu[]>(() => [
       { label: t.value.english, action: () => { store.setLocale("en"); closeMenu(); }, checked: store.state.locale === "en" },
     ],
   },
-  { label: t.value.help, items: [{ label: t.value.about, action: async () => { await shellOpen("https://github.com/Ives-code/Notepad-rs"); closeMenu(); } }] },
+  { 
+    label: t.value.help, 
+    items: [
+      { label: t.value.startPage, action: handleGoToStartPage },
+      { divider: true, label: "" },
+      { label: t.value.about, action: async () => { await shellOpen("https://github.com/Ives-code/Notepad-rs"); closeMenu(); } }
+    ] 
+  },
 ]);
 
 const toggleMenu = (menuLabel: string) => { activeMenu.value = activeMenu.value === menuLabel ? null : menuLabel; };

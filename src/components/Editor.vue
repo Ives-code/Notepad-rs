@@ -489,7 +489,10 @@ const createEditorState = (content: string, language: string) => {
       if (update.selectionSet) {
         const pos = update.state.selection.main.head;
         const line = update.state.doc.lineAt(pos);
-        emit("cursor-change", line.number, pos - line.from + 1);
+        const column = pos - line.from + 1;
+        emit("cursor-change", line.number, column);
+        // 更新 tab 的光标位置（用于临时文件持久化）
+        store.updateTabCursor(props.tab.id, line.number, column);
       }
     }),
   ].flat();
@@ -499,10 +502,40 @@ const createEditorState = (content: string, language: string) => {
 onMounted(() => {
   if (editorContainer.value) {
     view.value = new EditorView({ state: createEditorState(props.tab.content, props.tab.language), parent: editorContainer.value });
-    emit("cursor-change", 1, 1);
+    
+    // 恢复光标位置
+    if (props.tab.isTempFile && (props.tab.cursorLine > 1 || props.tab.cursorColumn > 1)) {
+      const line = view.value.state.doc.line(Math.min(props.tab.cursorLine, view.value.state.doc.lines));
+      const pos = Math.min(line.from + props.tab.cursorColumn - 1, line.to);
+      view.value.dispatch({
+        selection: { anchor: pos },
+        scrollIntoView: true,
+      });
+      emit("cursor-change", props.tab.cursorLine, props.tab.cursorColumn);
+    } else {
+      emit("cursor-change", 1, 1);
+    }
     
     // 添加右键菜单事件
     editorContainer.value.addEventListener("contextmenu", showContextMenu);
+    
+    // 监听滚动事件
+    const scrollDom = view.value.scrollDOM;
+    const handleScroll = () => {
+      if (scrollDom && props.tab.isTempFile) {
+        store.updateTabScroll(props.tab.id, scrollDom.scrollTop);
+      }
+    };
+    scrollDom.addEventListener("scroll", handleScroll);
+    
+    // 恢复滚动位置
+    if (props.tab.isTempFile && props.tab.scrollTop > 0) {
+      setTimeout(() => {
+        if (scrollDom) {
+          scrollDom.scrollTop = props.tab.scrollTop;
+        }
+      }, 100);
+    }
   }
   
   // 点击其他地方关闭右键菜单

@@ -3,6 +3,10 @@ import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
   plugins: [vue()],
+  
+  // 这对 Tauri 应用很重要，确保资源路径正确
+  base: "/",
+  
   clearScreen: false,
   server: {
     port: 58173,

@@ -8,7 +8,17 @@ import { useI18n } from "../i18n";
 
 const store = useEditorStore();
 const { t } = useI18n();
-const handleNewFile = () => { store.createTab(); };
+
+const handleNewFile = async () => { 
+  try {
+    const untitledNumber = await invoke<number>("get_next_untitled_number");
+    const name = `Untitled${untitledNumber}`;
+    store.createTab(name, "", null, "plaintext", true);
+  } catch (error) {
+    console.error("Failed to create new temp file:", error);
+    store.createTab("Untitled", "", null, "plaintext", true);
+  }
+};
 
 const openGitHub = async () => {
   await shellOpen("https://github.com/Ives-code/Notepad-rs");

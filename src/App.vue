@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow, LogicalPosition, LogicalSize } from "@tauri-apps/api/window";
+import type { UnlistenFn } from "@tauri-apps/api/event";
 import MenuBar from "./components/MenuBar.vue";
 import TabBar from "./components/TabBar.vue";
 import Editor from "./components/Editor.vue";
@@ -10,17 +13,19 @@ import { useEditorStore } from "./stores/editor";
 const store = useEditorStore();
 const cursorPosition = ref({ line: 1, column: 1 });
 const encoding = ref("UTF-8");
+const isDragging = ref(false);
+let autoSaveTimer: number | null = null;
 
-const handleKeydown = (e: KeyboardEvent) => {
+const handleKeydown = async (e: KeyboardEvent) => {
   const isMod = e.metaKey || e.ctrlKey;
 
   if (isMod && e.key === "n") {
     e.preventDefault();
-    store.createTab();
+    await createNewTempFile();
   } else if (isMod && e.key === "w") {
     e.preventDefault();
     if (store.activeTab.value) {
-      store.closeTab(store.activeTab.value.id);
+      await closeTabWithCleanup(store.activeTab.value.id);
     }
   } else if (isMod && e.key === "=") {
     e.preventDefault();
@@ -31,8 +36,64 @@ const handleKeydown = (e: KeyboardEvent) => {
   }
 };
 
+// 创建新的临时文件
+const createNewTempFile = async () => {
+  try {
+    const untitledNumber = await invoke<number>("get_next_untitled_number");
+    const name = `Untitled${untitledNumber}`;
+    store.createTab(name, "", null, "plaintext", true);
+  } catch (error) {
+    console.error("Failed to create new temp file:", error);
+    // 如果失败，使用本地计数
+    store.createTab("Untitled", "", null, "plaintext", true);
+  }
+};
+
+// 关闭标签并清理临时文件
+const closeTabWithCleanup = async (tabId: string) => {
+  const tab = store.state.tabs.find((t) => t.id === tabId);
+  if (tab && tab.isTempFile && !tab.path) {
+    // 删除临时文件
+    try {
+      await invoke("delete_temp_file", { fileId: tab.id });
+    } catch (error) {
+      console.error("Failed to delete temp file:", error);
+    }
+  }
+  store.closeTab(tabId);
+};
+
 const updateCursor = (line: number, column: number) => {
   cursorPosition.value = { line, column };
+};
+
+// 打开文件
+const openFile = async (filePath: string) => {
+  try {
+    // 检查是否已经打开了该文件
+    const existingTab = store.findTabByPath(filePath);
+    if (existingTab) {
+      store.setActiveTab(existingTab.id);
+      return;
+    }
+
+    // 读取文件内容
+    const fileInfo = await invoke<{
+      path: string;
+      content: string;
+      name: string;
+    }>("read_file", { path: filePath });
+
+    // 检测语言
+    const language = await invoke<string>("detect_language", {
+      path: filePath,
+    });
+
+    // 创建新标签页
+    store.createTab(fileInfo.name, fileInfo.content, fileInfo.path, language);
+  } catch (error) {
+    console.error("Failed to open file:", error);
+  }
 };
 
 // 初始化主题并监听变化
@@ -40,13 +101,185 @@ const applyTheme = () => {
   document.body.setAttribute("data-theme", store.state.theme);
 };
 
-onMounted(() => {
+// 保存窗口状态
+const saveWindowState = async () => {
+  try {
+    const window = getCurrentWindow();
+    const position = await window.outerPosition();
+    const size = await window.outerSize();
+
+    await invoke("save_window_state", {
+      x: position.x,
+      y: position.y,
+      width: size.width,
+      height: size.height,
+    });
+  } catch (error) {
+    console.error("Failed to save window state:", error);
+  }
+};
+
+// 恢复窗口状态
+const restoreWindowState = async () => {
+  try {
+    const state = await invoke<{
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    } | null>("load_window_state");
+
+    if (state) {
+      const window = getCurrentWindow();
+      await window.setPosition(new LogicalPosition(state.x, state.y));
+      await window.setSize(new LogicalSize(state.width, state.height));
+    }
+  } catch (error) {
+    console.error("Failed to restore window state:", error);
+  }
+};
+
+// 保存临时文件
+const saveTempFiles = async () => {
+  try {
+    const tempTabs = store.state.tabs.filter((tab) => tab.isTempFile && !tab.path);
+    console.log("Saving temp files:", tempTabs.length);
+    
+    for (const tab of tempTabs) {
+      const tempFile = {
+        id: tab.id,
+        name: tab.name,
+        content: tab.content,
+        language: tab.language,
+        cursor_line: tab.cursorLine,
+        cursor_column: tab.cursorColumn,
+        scroll_top: tab.scrollTop,
+        created_at: Date.now(),
+        modified_at: Date.now(),
+      };
+      
+      console.log("Saving temp file:", tab.id, tab.name);
+      await invoke("save_temp_file", { tempFile });
+    }
+  } catch (error) {
+    console.error("Failed to save temp files:", error);
+  }
+};
+
+// 恢复临时文件
+const restoreTempFiles = async () => {
+  try {
+    const tempFiles = await invoke<Array<{
+      id: string;
+      name: string;
+      content: string;
+      language: string;
+      cursor_line: number;
+      cursor_column: number;
+      scroll_top: number;
+      created_at: number;
+      modified_at: number;
+    }>>("load_temp_files");
+
+    console.log("Restoring temp files:", tempFiles.length);
+
+    for (const tempFile of tempFiles) {
+      store.createTab(
+        tempFile.name,
+        tempFile.content,
+        null,
+        tempFile.language,
+        true, // isTempFile
+        tempFile.cursor_line,
+        tempFile.cursor_column,
+        tempFile.scroll_top,
+        tempFile.id // 使用原有的 ID
+      );
+    }
+  } catch (error) {
+    console.error("Failed to restore temp files:", error);
+  }
+};
+
+// 启动自动保存定时器
+const startAutoSave = () => {
+  if (autoSaveTimer) {
+    clearInterval(autoSaveTimer);
+  }
+  
+  // 每 3 秒自动保存一次临时文件
+  autoSaveTimer = setInterval(() => {
+    saveTempFiles();
+  }, 3000);
+};
+
+// 停止自动保存定时器
+const stopAutoSave = () => {
+  if (autoSaveTimer) {
+    clearInterval(autoSaveTimer);
+    autoSaveTimer = null;
+  }
+};
+
+let unlistenDrop: UnlistenFn | null = null;
+
+onMounted(async () => {
   window.addEventListener("keydown", handleKeydown);
   applyTheme();
+  
+  // 恢复窗口状态
+  await restoreWindowState();
+  
+  // 恢复临时文件
+  await restoreTempFiles();
+  
+  // 启动自动保存
+  startAutoSave();
+
+  // 监听窗口移动和大小变化
+  const currentWindow = getCurrentWindow();
+  let saveTimer: number | null = null;
+
+  // 使用防抖来避免频繁保存
+  const debouncedSave = () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveWindowState();
+    }, 500);
+  };
+
+  currentWindow.onMoved(debouncedSave);
+  currentWindow.onResized(debouncedSave);
+
+  // 监听文件拖放事件
+  unlistenDrop = await currentWindow.onDragDropEvent(async (event) => {
+    if (event.payload.type === "over") {
+      isDragging.value = true;
+    } else if (event.payload.type === "drop") {
+      isDragging.value = false;
+      const paths = event.payload.paths;
+      // 打开所有拖放的文件
+      for (const path of paths) {
+        await openFile(path);
+      }
+    } else if (event.payload.type === "leave") {
+      isDragging.value = false;
+    }
+  });
 });
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
+  // 停止自动保存
+  stopAutoSave();
+  // 保存最后一次临时文件状态
+  saveTempFiles();
+  // 在窗口关闭前保存状态
+  saveWindowState();
+  // 取消监听文件拖放事件
+  if (unlistenDrop) {
+    unlistenDrop();
+  }
 });
 
 // 监听主题变化
@@ -54,7 +287,10 @@ watch(() => store.state.theme, applyTheme);
 </script>
 
 <template>
-  <div class="app-container">
+  <div 
+    class="app-container" 
+    :class="{ 'dragging': isDragging }"
+  >
     <MenuBar />
     <TabBar />
     <main class="editor-area">
@@ -72,6 +308,17 @@ watch(() => store.state.theme, applyTheme);
       :encoding="encoding"
       :language="store.activeTab.value?.language || 'plaintext'"
     />
+    
+    <!-- 拖放提示覆盖层 -->
+    <div v-if="isDragging" class="drop-overlay">
+      <div class="drop-message">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <p>松开以打开文件</p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,11 +330,50 @@ watch(() => store.state.theme, applyTheme);
   width: 100vw;
   overflow: hidden;
   background: var(--bg-primary);
+  position: relative;
+}
+
+.app-container.dragging {
+  outline: 2px dashed var(--accent-color, #7aa2f7);
+  outline-offset: -4px;
 }
 
 .editor-area {
   flex: 1;
   overflow: hidden;
   position: relative;
+}
+
+.drop-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.drop-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: white;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.drop-message svg {
+  opacity: 0.9;
+}
+
+.drop-message p {
+  margin: 0;
 }
 </style>

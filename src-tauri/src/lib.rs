@@ -16,6 +16,35 @@ pub struct SaveResult {
     pub path: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct WindowState {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+// 临时文件数据结构
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TempFile {
+    pub id: String,
+    pub name: String,
+    pub content: String,
+    pub language: String,
+    pub cursor_line: u32,
+    pub cursor_column: u32,
+    pub scroll_top: f64,
+    pub created_at: i64,
+    pub modified_at: i64,
+}
+
+// 临时文件索引
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TempFilesIndex {
+    pub files: Vec<String>, // 临时文件 ID 列表
+    pub next_untitled_number: u32, // 下一个 Untitled 编号
+}
+
 #[tauri::command]
 fn read_file(path: String) -> Result<FileInfo, String> {
     let path_buf = PathBuf::from(&path);
@@ -110,6 +139,188 @@ fn detect_language(path: String) -> String {
     }
 }
 
+// 获取窗口状态文件路径
+fn get_window_state_path() -> Result<PathBuf, String> {
+    let home_dir = dirs::home_dir().ok_or("Failed to get home directory")?;
+    let config_dir = home_dir.join(".notepad-rs");
+    
+    // 确保配置目录存在
+    if !config_dir.exists() {
+        fs::create_dir_all(&config_dir).map_err(|e| e.to_string())?;
+    }
+    
+    Ok(config_dir.join("window_state.json"))
+}
+
+// 获取临时文件目录路径
+fn get_temp_files_dir() -> Result<PathBuf, String> {
+    let home_dir = dirs::home_dir().ok_or("Failed to get home directory")?;
+    let temp_dir = home_dir.join(".notepad-rs").join("temp_files");
+    
+    // 确保临时文件目录存在
+    if !temp_dir.exists() {
+        fs::create_dir_all(&temp_dir).map_err(|e| e.to_string())?;
+    }
+    
+    Ok(temp_dir)
+}
+
+// 获取临时文件索引路径
+fn get_temp_files_index_path() -> Result<PathBuf, String> {
+    let temp_dir = get_temp_files_dir()?;
+    Ok(temp_dir.join("index.json"))
+}
+
+// 加载临时文件索引
+fn load_temp_files_index() -> Result<TempFilesIndex, String> {
+    let index_path = get_temp_files_index_path()?;
+    
+    if !index_path.exists() {
+        return Ok(TempFilesIndex {
+            files: Vec::new(),
+            next_untitled_number: 1,
+        });
+    }
+    
+    let json = fs::read_to_string(index_path).map_err(|e| e.to_string())?;
+    let index: TempFilesIndex = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    
+    Ok(index)
+}
+
+// 保存临时文件索引
+fn save_temp_files_index(index: &TempFilesIndex) -> Result<(), String> {
+    let index_path = get_temp_files_index_path()?;
+    let json = serde_json::to_string_pretty(index).map_err(|e| e.to_string())?;
+    fs::write(index_path, json).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn save_window_state(x: i32, y: i32, width: u32, height: u32) -> Result<(), String> {
+    let state = WindowState {
+        x,
+        y,
+        width,
+        height,
+    };
+    
+    let state_path = get_window_state_path()?;
+    let json = serde_json::to_string_pretty(&state).map_err(|e| e.to_string())?;
+    fs::write(state_path, json).map_err(|e| e.to_string())?;
+    
+    Ok(())
+}
+
+#[tauri::command]
+fn load_window_state() -> Result<Option<WindowState>, String> {
+    let state_path = get_window_state_path()?;
+    
+    if !state_path.exists() {
+        return Ok(None);
+    }
+    
+    let json = fs::read_to_string(state_path).map_err(|e| e.to_string())?;
+    let state: WindowState = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    
+    Ok(Some(state))
+}
+
+// 保存临时文件
+#[tauri::command]
+fn save_temp_file(temp_file: TempFile) -> Result<(), String> {
+    let temp_dir = get_temp_files_dir()?;
+    let file_path = temp_dir.join(format!("{}.json", temp_file.id));
+    
+    // 保存临时文件数据
+    let json = serde_json::to_string_pretty(&temp_file).map_err(|e| e.to_string())?;
+    fs::write(file_path, json).map_err(|e| e.to_string())?;
+    
+    // 更新索引
+    let mut index = load_temp_files_index()?;
+    if !index.files.contains(&temp_file.id) {
+        index.files.push(temp_file.id.clone());
+        save_temp_files_index(&index)?;
+    }
+    
+    Ok(())
+}
+
+// 加载所有临时文件
+#[tauri::command]
+fn load_temp_files() -> Result<Vec<TempFile>, String> {
+    let index = load_temp_files_index()?;
+    let temp_dir = get_temp_files_dir()?;
+    let mut temp_files = Vec::new();
+    
+    for file_id in &index.files {
+        let file_path = temp_dir.join(format!("{}.json", file_id));
+        if file_path.exists() {
+            let json = fs::read_to_string(&file_path).map_err(|e| e.to_string())?;
+            let temp_file: TempFile = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+            temp_files.push(temp_file);
+        }
+    }
+    
+    // 按创建时间排序
+    temp_files.sort_by_key(|f| f.created_at);
+    
+    Ok(temp_files)
+}
+
+// 删除临时文件
+#[tauri::command]
+fn delete_temp_file(file_id: String) -> Result<(), String> {
+    let temp_dir = get_temp_files_dir()?;
+    let file_path = temp_dir.join(format!("{}.json", file_id));
+    
+    // 删除文件
+    if file_path.exists() {
+        fs::remove_file(file_path).map_err(|e| e.to_string())?;
+    }
+    
+    // 更新索引
+    let mut index = load_temp_files_index()?;
+    index.files.retain(|id| id != &file_id);
+    save_temp_files_index(&index)?;
+    
+    Ok(())
+}
+
+// 获取下一个 Untitled 编号
+#[tauri::command]
+fn get_next_untitled_number() -> Result<u32, String> {
+    let mut index = load_temp_files_index()?;
+    let number = index.next_untitled_number;
+    index.next_untitled_number += 1;
+    save_temp_files_index(&index)?;
+    Ok(number)
+}
+
+// 清空所有临时文件
+#[tauri::command]
+fn clear_all_temp_files() -> Result<(), String> {
+    let temp_dir = get_temp_files_dir()?;
+    
+    // 删除所有临时文件
+    for entry in fs::read_dir(&temp_dir).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        if path.is_file() {
+            fs::remove_file(path).map_err(|e| e.to_string())?;
+        }
+    }
+    
+    // 重置索引
+    let index = TempFilesIndex {
+        files: Vec::new(),
+        next_untitled_number: 1,
+    };
+    save_temp_files_index(&index)?;
+    
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -120,7 +331,14 @@ pub fn run() {
             read_file,
             save_file,
             get_file_name,
-            detect_language
+            detect_language,
+            save_window_state,
+            load_window_state,
+            save_temp_file,
+            load_temp_files,
+            delete_temp_file,
+            get_next_untitled_number,
+            clear_all_temp_files
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

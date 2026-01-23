@@ -13,6 +13,11 @@ export interface Tab {
   originalContent: string;
   language: string;
   isModified: boolean;
+  // 临时文件相关
+  isTempFile: boolean; // 是否是临时文件
+  cursorLine: number; // 光标行
+  cursorColumn: number; // 光标列
+  scrollTop: number; // 滚动位置
 }
 
 interface EditorState {
@@ -76,9 +81,14 @@ export const useEditorStore = () => {
     name: string = "Untitled",
     content: string = "",
     path: string | null = null,
-    language: string = "plaintext"
+    language: string = "plaintext",
+    isTempFile: boolean = false,
+    cursorLine: number = 1,
+    cursorColumn: number = 1,
+    scrollTop: number = 0,
+    existingId?: string // 用于恢复临时文件时使用原有 ID
   ): Tab => {
-    const id = `tab-${state.nextTabId++}`;
+    const id = existingId || `tab-${state.nextTabId++}`;
     const tab: Tab = {
       id,
       name,
@@ -87,6 +97,10 @@ export const useEditorStore = () => {
       originalContent: content,
       language,
       isModified: false,
+      isTempFile,
+      cursorLine,
+      cursorColumn,
+      scrollTop,
     };
     state.tabs.push(tab);
     state.activeTabId = id;
@@ -113,6 +127,10 @@ export const useEditorStore = () => {
     state.activeTabId = tabId;
   };
 
+  const showWelcomeScreen = () => {
+    state.activeTabId = null;
+  };
+
   const updateTabContent = (tabId: string, content: string) => {
     const tab = state.tabs.find((t) => t.id === tabId);
     if (tab) {
@@ -126,8 +144,26 @@ export const useEditorStore = () => {
     if (tab) {
       tab.originalContent = tab.content;
       tab.isModified = false;
-      if (path) tab.path = path;
+      if (path) {
+        tab.path = path;
+        tab.isTempFile = false; // 保存后不再是临时文件
+      }
       if (name) tab.name = name;
+    }
+  };
+
+  const updateTabCursor = (tabId: string, line: number, column: number) => {
+    const tab = state.tabs.find((t) => t.id === tabId);
+    if (tab) {
+      tab.cursorLine = line;
+      tab.cursorColumn = column;
+    }
+  };
+
+  const updateTabScroll = (tabId: string, scrollTop: number) => {
+    const tab = state.tabs.find((t) => t.id === tabId);
+    if (tab) {
+      tab.scrollTop = scrollTop;
     }
   };
 
@@ -204,6 +240,7 @@ export const useEditorStore = () => {
     createTab,
     closeTab,
     setActiveTab,
+    showWelcomeScreen,
     updateTabContent,
     markTabSaved,
     updateTabLanguage,
@@ -217,5 +254,7 @@ export const useEditorStore = () => {
     setLocale,
     triggerJsonAction,
     triggerEditAction,
+    updateTabCursor,
+    updateTabScroll,
   };
 };

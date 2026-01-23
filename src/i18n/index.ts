@@ -37,6 +37,7 @@ export interface Messages {
 
   // Help menu
   about: string;
+  startPage: string;
 
   // Language menu
   chinese: string;
@@ -159,6 +160,7 @@ const messages: Record<Locale, Messages> = {
 
     // Help menu
     about: "关于 Notepad-rs",
+    startPage: "开始页面",
 
     // Language menu
     chinese: "中文",
@@ -279,6 +281,7 @@ const messages: Record<Locale, Messages> = {
 
     // Help menu
     about: "About Notepad-rs",
+    startPage: "Start Page",
 
     // Language menu
     chinese: "中文",

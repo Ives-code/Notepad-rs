@@ -1,11 +1,50 @@
 <script setup lang="ts">
+import { invoke } from "@tauri-apps/api/core";
 import { useEditorStore } from "../stores/editor";
 
 const store = useEditorStore();
 const handleTabClick = (tabId: string) => { store.setActiveTab(tabId); };
-const handleCloseTab = (e: Event, tabId: string) => { e.stopPropagation(); store.closeTab(tabId); };
-const handleNewTab = () => { store.createTab(); };
-const handleMiddleClick = (e: MouseEvent, tabId: string) => { if (e.button === 1) { e.preventDefault(); store.closeTab(tabId); } };
+
+const handleCloseTab = async (e: Event, tabId: string) => { 
+  e.stopPropagation(); 
+  const tab = store.state.tabs.find((t) => t.id === tabId);
+  // 如果是临时文件，删除临时文件缓存
+  if (tab && tab.isTempFile && !tab.path) {
+    try {
+      await invoke("delete_temp_file", { fileId: tab.id });
+    } catch (error) {
+      console.error("Failed to delete temp file:", error);
+    }
+  }
+  store.closeTab(tabId); 
+};
+
+const handleNewTab = async () => { 
+  try {
+    const untitledNumber = await invoke<number>("get_next_untitled_number");
+    const name = `Untitled${untitledNumber}`;
+    store.createTab(name, "", null, "plaintext", true);
+  } catch (error) {
+    console.error("Failed to create new temp file:", error);
+    store.createTab("Untitled", "", null, "plaintext", true);
+  }
+};
+
+const handleMiddleClick = async (e: MouseEvent, tabId: string) => { 
+  if (e.button === 1) { 
+    e.preventDefault(); 
+    const tab = store.state.tabs.find((t) => t.id === tabId);
+    // 如果是临时文件，删除临时文件缓存
+    if (tab && tab.isTempFile && !tab.path) {
+      try {
+        await invoke("delete_temp_file", { fileId: tab.id });
+      } catch (error) {
+        console.error("Failed to delete temp file:", error);
+      }
+    }
+    store.closeTab(tabId); 
+  } 
+};
 </script>
 
 <template>
