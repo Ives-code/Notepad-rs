@@ -43,7 +43,7 @@ export interface Messages {
   english: string;
 
   // Theme menu
-  themeTokyoNight: string;
+  themeShanghai: string;
   themeDracula: string;
   themeOneDark: string;
   themeGithubLight: string;
@@ -55,8 +55,17 @@ export interface Messages {
 
   // Welcome screen
   welcomeTitle: string;
+  welcomeSubtitle: string;
   welcomeNewFile: string;
   welcomeOpenFile: string;
+  welcomeShortcuts: string;
+  shortcutNewFile: string;
+  shortcutOpenFile: string;
+  shortcutSave: string;
+  shortcutCloseTab: string;
+  shortcutFind: string;
+  shortcutZoomIn: string;
+  shortcutZoomOut: string;
 
   // App title
   appTitle: string;
@@ -88,6 +97,27 @@ export interface Messages {
   // JSON 模式切换
   enableJsonMode: string;
   disableJsonMode: string;
+
+  // Syntax highlighting menu
+  syntaxHighlight: string;
+  langPlainText: string;
+  langJavaScript: string;
+  langTypeScript: string;
+  langPython: string;
+  langRust: string;
+  langHtml: string;
+  langCss: string;
+  langJson: string;
+  langMarkdown: string;
+  langXml: string;
+  langSql: string;
+  langJava: string;
+  langCpp: string;
+  langPhp: string;
+  langYaml: string;
+  langVue: string;
+  langJsx: string;
+  langTsx: string;
 
   // Error messages
   openError: string;
@@ -135,7 +165,7 @@ const messages: Record<Locale, Messages> = {
     english: "English",
 
     // Theme menu
-    themeTokyoNight: "魔都之夜 (深色)",
+    themeShanghai: "魔都之夜 (深色)",
     themeDracula: "德古拉 (深色)",
     themeOneDark: "One Dark (深色)",
     themeGithubLight: "GitHub (浅色)",
@@ -147,8 +177,17 @@ const messages: Record<Locale, Messages> = {
 
     // Welcome screen
     welcomeTitle: "欢迎使用 Notepad-rs",
+    welcomeSubtitle: "基于 Rust 和 Vue 构建的现代代码编辑器",
     welcomeNewFile: "新建文件",
     welcomeOpenFile: "打开文件",
+    welcomeShortcuts: "快捷键",
+    shortcutNewFile: "新建文件",
+    shortcutOpenFile: "打开文件",
+    shortcutSave: "保存",
+    shortcutCloseTab: "关闭标签页",
+    shortcutFind: "查找",
+    shortcutZoomIn: "放大",
+    shortcutZoomOut: "缩小",
 
     // App title
     appTitle: "Notepad-rs",
@@ -180,6 +219,27 @@ const messages: Record<Locale, Messages> = {
     // JSON 模式切换
     enableJsonMode: "作为 JSON 处理",
     disableJsonMode: "关闭 JSON 模式",
+
+    // Syntax highlighting menu
+    syntaxHighlight: "语法高亮",
+    langPlainText: "纯文本",
+    langJavaScript: "JavaScript",
+    langTypeScript: "TypeScript",
+    langPython: "Python",
+    langRust: "Rust",
+    langHtml: "HTML",
+    langCss: "CSS",
+    langJson: "JSON",
+    langMarkdown: "Markdown",
+    langXml: "XML",
+    langSql: "SQL",
+    langJava: "Java",
+    langCpp: "C/C++",
+    langPhp: "PHP",
+    langYaml: "YAML",
+    langVue: "Vue",
+    langJsx: "JSX",
+    langTsx: "TSX",
 
     // Error messages
     openError: "打开文件失败",
@@ -225,7 +285,7 @@ const messages: Record<Locale, Messages> = {
     english: "English",
 
     // Theme menu
-    themeTokyoNight: "Magic City Night (Dark)",
+    themeShanghai: "Magic City Night (Dark)",
     themeDracula: "Dracula (Dark)",
     themeOneDark: "One Dark (Dark)",
     themeGithubLight: "GitHub (Light)",
@@ -237,8 +297,17 @@ const messages: Record<Locale, Messages> = {
 
     // Welcome screen
     welcomeTitle: "Welcome to Notepad-rs",
+    welcomeSubtitle: "A modern code editor built with Rust and Vue",
     welcomeNewFile: "New File",
     welcomeOpenFile: "Open File",
+    welcomeShortcuts: "Keyboard Shortcuts",
+    shortcutNewFile: "New File",
+    shortcutOpenFile: "Open File",
+    shortcutSave: "Save",
+    shortcutCloseTab: "Close Tab",
+    shortcutFind: "Find",
+    shortcutZoomIn: "Zoom In",
+    shortcutZoomOut: "Zoom Out",
 
     // App title
     appTitle: "Notepad-rs",
@@ -270,6 +339,27 @@ const messages: Record<Locale, Messages> = {
     // JSON 模式切换
     enableJsonMode: "Treat as JSON",
     disableJsonMode: "Disable JSON Mode",
+
+    // Syntax highlighting menu
+    syntaxHighlight: "Syntax",
+    langPlainText: "Plain Text",
+    langJavaScript: "JavaScript",
+    langTypeScript: "TypeScript",
+    langPython: "Python",
+    langRust: "Rust",
+    langHtml: "HTML",
+    langCss: "CSS",
+    langJson: "JSON",
+    langMarkdown: "Markdown",
+    langXml: "XML",
+    langSql: "SQL",
+    langJava: "Java",
+    langCpp: "C/C++",
+    langPhp: "PHP",
+    langYaml: "YAML",
+    langVue: "Vue",
+    langJsx: "JSX",
+    langTsx: "TSX",
 
     // Error messages
     openError: "Failed to open file",

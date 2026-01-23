@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [vue()],
   clearScreen: false,
   server: {
-    port: 5173,
+    port: 58173,
     strictPort: true,
     watch: {
       ignored: ["**/src-tauri/**"],

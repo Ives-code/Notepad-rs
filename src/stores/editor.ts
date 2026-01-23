@@ -3,6 +3,7 @@ import { reactive, computed } from "vue";
 export type Locale = "zh" | "en";
 export type Theme = "tokyo-night" | "dracula" | "one-dark" | "github-light" | "solarized-light";
 export type JsonAction = "format" | "minify" | "validate" | null;
+export type EditAction = "undo" | "redo" | "cut" | "copy" | "paste" | "find" | "replace" | null;
 
 export interface Tab {
   id: string;
@@ -25,6 +26,7 @@ interface EditorState {
   vimMode: boolean;
   locale: Locale;
   jsonAction: JsonAction;
+  editAction: EditAction;
 }
 
 // 尝试从 localStorage 获取保存的语言设置，默认使用中文
@@ -58,6 +60,7 @@ const state = reactive<EditorState>({
   vimMode: false,
   locale: getInitialLocale(),
   jsonAction: null,
+  editAction: null,
 });
 
 export const useEditorStore = () => {
@@ -135,6 +138,13 @@ export const useEditorStore = () => {
     }
   };
 
+  const setActiveTabLanguage = (language: string) => {
+    const tab = state.tabs.find((t) => t.id === state.activeTabId);
+    if (tab) {
+      tab.language = language;
+    }
+  };
+
   const setTheme = (theme: Theme) => {
     state.theme = theme;
     if (typeof window !== "undefined") {
@@ -179,6 +189,14 @@ export const useEditorStore = () => {
     }, 100);
   };
 
+  const triggerEditAction = (action: EditAction) => {
+    state.editAction = action;
+    // 在下一个 tick 后重置，确保 watcher 能够检测到变化
+    setTimeout(() => {
+      state.editAction = null;
+    }, 100);
+  };
+
   return {
     state,
     activeTab,
@@ -189,6 +207,7 @@ export const useEditorStore = () => {
     updateTabContent,
     markTabSaved,
     updateTabLanguage,
+    setActiveTabLanguage,
     setTheme,
     setFontSize,
     toggleLineNumbers,
@@ -197,5 +216,6 @@ export const useEditorStore = () => {
     findTabByPath,
     setLocale,
     triggerJsonAction,
+    triggerEditAction,
   };
 };

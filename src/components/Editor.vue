@@ -2,10 +2,10 @@
 import { onMounted, onUnmounted, ref, watch, shallowRef, computed } from "vue";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from "@codemirror/commands";
 import { indentOnInput, syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap, foldAll, unfoldAll, foldCode, unfoldCode, codeFolding, ensureSyntaxTree } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap, completionKeymap, autocompletion } from "@codemirror/autocomplete";
-import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import { searchKeymap, highlightSelectionMatches, openSearchPanel } from "@codemirror/search";
 import { lintKeymap } from "@codemirror/lint";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -120,6 +120,37 @@ const handleSelectAll = () => {
     view.value.dispatch({
       selection: { anchor: 0, head: view.value.state.doc.length },
     });
+  }
+};
+
+// 撤销
+const handleUndo = () => {
+  if (view.value) {
+    undo(view.value);
+    view.value.focus();
+  }
+};
+
+// 重做
+const handleRedo = () => {
+  if (view.value) {
+    redo(view.value);
+    view.value.focus();
+  }
+};
+
+// 查找
+const handleFind = () => {
+  if (view.value) {
+    openSearchPanel(view.value);
+  }
+};
+
+// 替换
+const handleReplace = () => {
+  if (view.value) {
+    // CodeMirror 的搜索面板包含替换功能，使用 Cmd+H 可以打开带替换的面板
+    openSearchPanel(view.value);
   }
 };
 
@@ -490,6 +521,14 @@ watch(() => [store.state.showLineNumbers, store.state.wordWrap, store.state.vimM
   if (view.value) { view.value.setState(createEditorState(view.value.state.doc.toString(), props.tab.language)); }
 });
 
+// 监听语言变化，重新应用语法高亮
+watch(() => props.tab.language, (newLanguage) => {
+  if (view.value) {
+    jsonModeEnabled.value = false; // 重置 JSON 模式
+    view.value.setState(createEditorState(view.value.state.doc.toString(), newLanguage));
+  }
+});
+
 watch(() => store.state.fontSize, (newSize) => {
   if (editorContainer.value) { editorContainer.value.style.setProperty("--editor-font-size", newSize + "px"); }
 }, { immediate: true });
@@ -507,6 +546,34 @@ watch(() => store.state.jsonAction, (action) => {
       break;
     case "validate":
       handleJsonValidate();
+      break;
+  }
+});
+
+// 监听来自菜单栏的编辑操作
+watch(() => store.state.editAction, (action) => {
+  if (!action) return;
+  switch (action) {
+    case "undo":
+      handleUndo();
+      break;
+    case "redo":
+      handleRedo();
+      break;
+    case "cut":
+      handleCut();
+      break;
+    case "copy":
+      handleCopy();
+      break;
+    case "paste":
+      handlePaste();
+      break;
+    case "find":
+      handleFind();
+      break;
+    case "replace":
+      handleReplace();
       break;
   }
 });
