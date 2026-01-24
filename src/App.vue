@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalPosition, LogicalSize } from "@tauri-apps/api/window";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { listen } from "@tauri-apps/api/event";
+import { save } from "@tauri-apps/plugin-dialog";
 import MenuBar from "./components/MenuBar.vue";
 import TabBar from "./components/TabBar.vue";
 import Editor from "./components/Editor.vue";
@@ -23,6 +24,15 @@ const handleKeydown = async (e: KeyboardEvent) => {
   if (isMod && e.key === "n") {
     e.preventDefault();
     await createNewTempFile();
+  } else if (isMod && e.key === "s") {
+    e.preventDefault();
+    if (e.shiftKey) {
+      // Cmd/Ctrl + Shift + S: 另存为
+      await handleSaveAs();
+    } else {
+      // Cmd/Ctrl + S: 保存
+      await handleSaveFile();
+    }
   } else if (isMod && e.key === "w") {
     e.preventDefault();
     if (store.activeTab.value) {
@@ -47,6 +57,55 @@ const createNewTempFile = async () => {
     console.error("Failed to create new temp file:", error);
     // 如果失败，使用本地计数
     store.createTab("Untitled", "", null, "plaintext", true);
+  }
+};
+
+// 保存文件
+const handleSaveFile = async () => {
+  const tab = store.activeTab.value;
+  if (!tab) return;
+  try {
+    if (tab.path) {
+      await invoke("save_file", { path: tab.path, content: tab.content });
+      store.markTabSaved(tab.id);
+    } else {
+      await handleSaveAs();
+    }
+  } catch (error) {
+    console.error("Failed to save file:", error);
+  }
+};
+
+// 另存为
+const handleSaveAs = async () => {
+  const tab = store.activeTab.value;
+  if (!tab) return;
+  try {
+    const selected = await save({ defaultPath: tab.name });
+    if (selected && typeof selected === "string") {
+      const filePath = selected;
+      try {
+        await invoke("save_file", { path: filePath, content: tab.content });
+        const name = await invoke<string>("get_file_name", { path: filePath });
+        const language = await invoke<string>("detect_language", { path: filePath });
+        
+        // 如果是临时文件，保存后删除临时文件缓存
+        if (tab.isTempFile) {
+          try {
+            await invoke("delete_temp_file", { fileId: tab.id });
+          } catch (deleteError) {
+            console.error("Failed to delete temp file:", deleteError);
+          }
+        }
+        
+        store.markTabSaved(tab.id, filePath, name);
+        store.updateTabLanguage(tab.id, language);
+      } catch (saveError) {
+        console.error("Failed to write file:", saveError);
+      }
+    }
+  } catch (error) {
+    console.error("Failed to save file dialog:", error);
   }
 };
 
