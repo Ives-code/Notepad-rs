@@ -123,6 +123,18 @@ export interface Messages {
   // Error messages
   openError: string;
   saveError: string;
+
+  // Search panel
+  searchFind: string;
+  searchReplace: string;
+  searchReplaceAll: string;
+  searchNext: string;
+  searchPrevious: string;
+  searchClose: string;
+  searchMatchCase: string;
+  searchRegexp: string;
+  searchByWord: string;
+  searchReplaceButton: string;
 }
 
 const messages: Record<Locale, Messages> = {
@@ -246,6 +258,18 @@ const messages: Record<Locale, Messages> = {
     // Error messages
     openError: "打开文件失败",
     saveError: "保存文件失败",
+
+    // Search panel
+    searchFind: "查找",
+    searchReplace: "替换",
+    searchReplaceAll: "全部替换",
+    searchNext: "下一个",
+    searchPrevious: "上一个",
+    searchClose: "关闭",
+    searchMatchCase: "区分大小写",
+    searchRegexp: "正则表达式",
+    searchByWord: "全字匹配",
+    searchReplaceButton: "替换",
   },
   en: {
     // Menu labels
@@ -367,6 +391,18 @@ const messages: Record<Locale, Messages> = {
     // Error messages
     openError: "Failed to open file",
     saveError: "Failed to save file",
+
+    // Search panel
+    searchFind: "Find",
+    searchReplace: "Replace",
+    searchReplaceAll: "Replace all",
+    searchNext: "next",
+    searchPrevious: "previous",
+    searchClose: "close",
+    searchMatchCase: "match case",
+    searchRegexp: "regexp",
+    searchByWord: "by word",
+    searchReplaceButton: "replace",
   },
 };
 

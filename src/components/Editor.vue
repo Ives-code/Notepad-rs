@@ -5,7 +5,7 @@ import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSp
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from "@codemirror/commands";
 import { indentOnInput, syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap, foldAll, unfoldAll, foldCode, unfoldCode, codeFolding, ensureSyntaxTree } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap, completionKeymap, autocompletion } from "@codemirror/autocomplete";
-import { searchKeymap, highlightSelectionMatches, openSearchPanel } from "@codemirror/search";
+import { searchKeymap, highlightSelectionMatches, openSearchPanel, search } from "@codemirror/search";
 import { lintKeymap } from "@codemirror/lint";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -149,8 +149,21 @@ const handleFind = () => {
 // 替换
 const handleReplace = () => {
   if (view.value) {
-    // CodeMirror 的搜索面板包含替换功能，使用 Cmd+H 可以打开带替换的面板
+    // 先打开搜索面板
     openSearchPanel(view.value);
+    // 确保替换字段展开
+    // 使用 requestAnimationFrame 确保在 DOM 更新后执行
+    requestAnimationFrame(() => {
+      // 查找搜索面板中的替换按钮
+      const searchPanel = view.value?.dom.querySelector('.cm-panel.cm-search');
+      if (searchPanel) {
+        const replaceButton = searchPanel.querySelector('.cm-button[name="replace"]') as HTMLButtonElement;
+        // 如果找到按钮且替换字段未展开,则点击展开
+        if (replaceButton && replaceButton.getAttribute('aria-expanded') === 'false') {
+          replaceButton.click();
+        }
+      }
+    });
   }
 };
 
@@ -472,6 +485,27 @@ const getLanguageExtension = (language: string) => {
   }
 };
 
+// 获取 CodeMirror 搜索面板的多语言短语
+const getSearchPhrases = (): { [key: string]: string } => {
+  if (store.state.locale === "zh") {
+    return {
+      "Find": t.value.searchFind,
+      "Replace": t.value.searchReplace,
+      "next": t.value.searchNext,
+      "previous": t.value.searchPrevious,
+      "all": t.value.searchReplaceAll,
+      "match case": t.value.searchMatchCase,
+      "by word": t.value.searchByWord,
+      "replace": t.value.searchReplaceButton,
+      "replace all": t.value.searchReplaceAll,
+      "close": t.value.searchClose,
+      "regexp": t.value.searchRegexp,
+    };
+  }
+  // 英文使用默认值，不需要翻译
+  return {};
+};
+
 const createEditorState = (content: string, language: string) => {
   const extensions = [
     store.state.showLineNumbers ? lineNumbers() : [],
@@ -480,6 +514,8 @@ const createEditorState = (content: string, language: string) => {
     drawSelection(), dropCursor(),
     EditorState.allowMultipleSelections.of(true), indentOnInput(), defaultHighlight, bracketMatching(),
     closeBrackets(), autocompletion(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
+    search(), // 添加搜索扩展
+    EditorState.phrases.of(getSearchPhrases()), // 添加多语言支持
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, ...lintKeymap, indentWithTab]),
     getThemeExtension(store.state.theme), getLanguageExtension(language),
     store.state.wordWrap ? EditorView.lineWrapping : [],
@@ -550,7 +586,7 @@ onUnmounted(() => {
   }
 });
 
-watch(() => [store.state.showLineNumbers, store.state.wordWrap, store.state.vimMode, store.state.theme], () => {
+watch(() => [store.state.showLineNumbers, store.state.wordWrap, store.state.vimMode, store.state.theme, store.state.locale], () => {
   if (view.value) { view.value.setState(createEditorState(view.value.state.doc.toString(), props.tab.language)); }
 });
 
