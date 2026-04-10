@@ -291,7 +291,12 @@ fn delete_temp_file(file_id: String) -> Result<(), String> {
 
 // 获取下一个 Untitled 编号
 #[tauri::command]
-fn get_next_untitled_number() -> Result<u32, String> {
+fn get_next_untitled_number(app: AppHandle) -> Result<u32, String> {
+    let state = app.state::<AppState>();
+    let _guard = state
+        .untitled_seq_lock
+        .lock()
+        .map_err(|e| format!("lock untitled_seq: {e}"))?;
     let mut index = load_temp_files_index()?;
     let number = index.next_untitled_number;
     index.next_untitled_number += 1;
@@ -324,9 +329,19 @@ fn clear_all_temp_files() -> Result<(), String> {
 }
 
 // 应用状态，用于存储待打开的文件路径
-#[derive(Default)]
 struct AppState {
     pending_files: Arc<Mutex<Vec<String>>>,
+    /// 序列化对 index.json 中 next_untitled_number 的读写，避免并发 invoke 读到相同编号
+    untitled_seq_lock: Arc<Mutex<()>>,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self {
+            pending_files: Arc::new(Mutex::new(Vec::new())),
+            untitled_seq_lock: Arc::new(Mutex::new(())),
+        }
+    }
 }
 
 // 当前端准备好接收文件时调用此函数

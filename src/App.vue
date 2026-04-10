@@ -51,12 +51,12 @@ const handleKeydown = async (e: KeyboardEvent) => {
 const createNewTempFile = async () => {
   try {
     const untitledNumber = await invoke<number>("get_next_untitled_number");
-    const name = `Untitled${untitledNumber}`;
+    const name = store.uniqueUntitledName(`Untitled${untitledNumber}`);
     store.createTab(name, "", null, "plaintext", true);
   } catch (error) {
     console.error("Failed to create new temp file:", error);
-    // 如果失败，使用本地计数
-    store.createTab("Untitled", "", null, "plaintext", true);
+    const name = store.uniqueUntitledName("Untitled");
+    store.createTab(name, "", null, "plaintext", true);
   }
 };
 

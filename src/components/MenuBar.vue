@@ -33,12 +33,12 @@ interface Menu {
 const handleNewFile = async () => {
   try {
     const untitledNumber = await invoke<number>("get_next_untitled_number");
-    const name = `Untitled${untitledNumber}`;
+    const name = store.uniqueUntitledName(`Untitled${untitledNumber}`);
     store.createTab(name, "", null, "plaintext", true);
   } catch (error) {
     console.error("Failed to create new temp file:", error);
-    // 如果失败，使用默认名称
-    store.createTab("Untitled", "", null, "plaintext", true);
+    const name = store.uniqueUntitledName("Untitled");
+    store.createTab(name, "", null, "plaintext", true);
   }
   closeMenu();
 };

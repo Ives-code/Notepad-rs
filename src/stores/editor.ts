@@ -104,7 +104,18 @@ export const useEditorStore = () => {
     };
     state.tabs.push(tab);
     state.activeTabId = id;
-    return tab;
+  return tab;
+};
+
+  /** 与当前已打开标签页比较，避免 Untitled / UntitledN 重名（并发或索引与界面不同步时） */
+  const uniqueUntitledName = (preferredBase: string): string => {
+    const names = new Set(state.tabs.map((t) => t.name));
+    if (!names.has(preferredBase)) return preferredBase;
+    let n = 1;
+    const m = /^Untitled(\d+)$/.exec(preferredBase);
+    if (m) n = parseInt(m[1], 10) + 1;
+    while (names.has(`Untitled${n}`)) n += 1;
+    return `Untitled${n}`;
   };
 
   const closeTab = (tabId: string) => {
@@ -256,5 +267,6 @@ export const useEditorStore = () => {
     triggerEditAction,
     updateTabCursor,
     updateTabScroll,
+    uniqueUntitledName,
   };
 };
