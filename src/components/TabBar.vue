@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { useEditorStore } from "../stores/editor";
 import { useI18n } from "../i18n";
@@ -57,7 +56,6 @@ const handleDoubleClick = (e: MouseEvent) => {
   }
 };
 
-const isMarkdown = computed(() => store.activeTab.value?.language === "markdown");
 </script>
 
 <template>
@@ -81,7 +79,6 @@ const isMarkdown = computed(() => store.activeTab.value?.language === "markdown"
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
     <button
-      v-if="isMarkdown"
       class="preview-btn"
       :class="{ active: store.state.previewMode }"
       @click="store.togglePreviewMode()"
@@ -96,9 +93,9 @@ const isMarkdown = computed(() => store.activeTab.value?.language === "markdown"
 </template>
 
 <style scoped>
-.tab-bar { height: var(--tab-height); background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); display: flex; align-items: flex-end; padding: 0 8px; gap: 4px; overflow-x: auto; overflow-y: hidden; }
-.tab-bar::-webkit-scrollbar { height: 3px; }
-.tabs-container { display: flex; gap: 2px; flex: 1; min-width: 0; }
+.tab-bar { height: var(--tab-height); background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); display: flex; align-items: flex-end; padding: 0 8px; gap: 4px; overflow: hidden; }
+.tabs-container { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.tabs-container::-webkit-scrollbar { height: 3px; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--bg-tertiary); border-radius: 6px 6px 0 0; cursor: pointer; min-width: 120px; max-width: 200px; transition: all 0.15s; border: 1px solid transparent; border-bottom: none; position: relative; }
 .tab:hover { background: var(--bg-hover); }
 .tab.active { background: var(--bg-primary); border-color: var(--border-color); }
