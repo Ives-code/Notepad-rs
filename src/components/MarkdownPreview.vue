@@ -1,10 +1,53 @@
 <script setup lang="ts">
-import { watch, ref } from "vue";
+import { watch, ref, nextTick } from "vue";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import mermaid from "mermaid";
 
 const props = defineProps<{ content: string }>();
 const htmlContent = ref("");
+
+const darkThemes = new Set(["tokyo-night", "dracula", "one-dark"]);
+
+const getMermaidTheme = (): "default" | "dark" => {
+  const theme = document.body.getAttribute("data-theme") || "github-light";
+  return darkThemes.has(theme) ? "dark" : "default";
+};
+
+mermaid.initialize({
+  startOnLoad: false,
+  theme: getMermaidTheme(),
+});
+
+const renderMermaidDiagrams = async () => {
+  await nextTick();
+  const container = document.querySelector(".markdown-preview-content");
+  if (!container) return;
+
+  const nodes = container.querySelectorAll("pre code.language-mermaid");
+  if (nodes.length === 0) return;
+
+  // Re-initialize with current theme in case it changed
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: getMermaidTheme(),
+  });
+
+  for (const node of nodes) {
+    const pre = node.parentElement;
+    if (!pre) continue;
+
+    const code = node.textContent || "";
+    const id = `mermaid-${Math.random().toString(36).slice(2, 11)}`;
+
+    try {
+      const { svg } = await mermaid.render(id, code);
+      pre.outerHTML = svg;
+    } catch {
+      pre.outerHTML = `<div class="mermaid-error">Mermaid syntax error</div>`;
+    }
+  }
+};
 
 const renderMarkdown = (text: string) => {
   const rawHtml = marked.parse(text, { async: false }) as string;
@@ -17,6 +60,7 @@ watch(
   () => props.content,
   (newContent) => {
     htmlContent.value = renderMarkdown(newContent);
+    renderMermaidDiagrams();
   },
   { immediate: true }
 );
@@ -178,5 +222,16 @@ watch(
 
 .markdown-preview-content del {
   color: var(--text-muted);
+}
+
+.mermaid-error {
+  color: #ef4444;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 12px;
+  border: 1px dashed #ef4444;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.05);
+  margin: 12px 0;
 }
 </style>
