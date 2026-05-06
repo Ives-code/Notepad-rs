@@ -32,6 +32,7 @@ interface EditorState {
   locale: Locale;
   jsonAction: JsonAction;
   editAction: EditAction;
+  previewMode: boolean;
 }
 
 // 尝试从 localStorage 获取保存的语言设置，默认使用中文
@@ -44,6 +45,14 @@ const getInitialLocale = (): Locale => {
 };
 
 // 尝试从 localStorage 获取保存的主题设置
+const getInitialPreviewMode = (): boolean => {
+  if (typeof window !== "undefined") {
+    const saved = localStorage.getItem("notepad-preview-mode");
+    return saved === "true";
+  }
+  return false;
+};
+
 const getInitialTheme = (): Theme => {
   if (typeof window !== "undefined") {
     const saved = localStorage.getItem("notepad-theme");
@@ -66,6 +75,7 @@ const state = reactive<EditorState>({
   locale: getInitialLocale(),
   jsonAction: null,
   editAction: null,
+  previewMode: getInitialPreviewMode(),
 });
 
 export const useEditorStore = () => {
@@ -253,6 +263,13 @@ export const useEditorStore = () => {
     }, 100);
   };
 
+  const togglePreviewMode = () => {
+    state.previewMode = !state.previewMode;
+    if (typeof window !== "undefined") {
+      localStorage.setItem("notepad-preview-mode", String(state.previewMode));
+    }
+  };
+
   return {
     state,
     activeTab,
@@ -274,6 +291,7 @@ export const useEditorStore = () => {
     setLocale,
     triggerJsonAction,
     triggerEditAction,
+    togglePreviewMode,
     updateTabCursor,
     updateTabScroll,
     uniqueUntitledName,
