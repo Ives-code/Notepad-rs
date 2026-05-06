@@ -135,6 +135,7 @@ export interface Messages {
   searchRegexp: string;
   searchByWord: string;
   searchReplaceButton: string;
+  togglePreview: string;
 }
 
 const messages: Record<Locale, Messages> = {
@@ -270,6 +271,7 @@ const messages: Record<Locale, Messages> = {
     searchRegexp: "正则表达式",
     searchByWord: "全字匹配",
     searchReplaceButton: "替换",
+    togglePreview: "预览",
   },
   en: {
     // Menu labels
@@ -403,6 +405,7 @@ const messages: Record<Locale, Messages> = {
     searchRegexp: "regexp",
     searchByWord: "by word",
     searchReplaceButton: "replace",
+    togglePreview: "Preview",
   },
 };
 
