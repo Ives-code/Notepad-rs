@@ -1,10 +1,76 @@
 <script setup lang="ts">
+import { ref, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { useEditorStore } from "../stores/editor";
 import { useI18n } from "../i18n";
 
 const store = useEditorStore();
 const { t } = useI18n();
+const tabsContainerRef = ref<HTMLDivElement | null>(null);
+
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+
+const updateScrollButtons = () => {
+  const el = tabsContainerRef.value;
+  if (!el) return;
+  canScrollLeft.value = el.scrollLeft > 0;
+  canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+};
+
+const scrollLeft = () => {
+  const el = tabsContainerRef.value;
+  if (!el) return;
+  const target = el.scrollLeft - 200;
+  const start = el.scrollLeft;
+  const diff = target - start;
+  const duration = 200;
+  const startTime = performance.now();
+  const animate = (now: number) => {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    el.scrollLeft = start + diff * progress;
+    if (progress < 1) requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+};
+
+const scrollRight = () => {
+  const el = tabsContainerRef.value;
+  if (!el) return;
+  const target = el.scrollLeft + 200;
+  const start = el.scrollLeft;
+  const diff = target - start;
+  const duration = 200;
+  const startTime = performance.now();
+  const animate = (now: number) => {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    el.scrollLeft = start + diff * progress;
+    if (progress < 1) requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+};
+
+watch(() => store.state.tabs.length, async () => {
+  await nextTick();
+  updateScrollButtons();
+});
+
+onMounted(() => {
+  const el = tabsContainerRef.value;
+  if (el) {
+    el.addEventListener("scroll", updateScrollButtons);
+    updateScrollButtons();
+  }
+});
+
+onUnmounted(() => {
+  const el = tabsContainerRef.value;
+  if (el) {
+    el.removeEventListener("scroll", updateScrollButtons);
+  }
+});
 const handleTabClick = (tabId: string) => { store.setActiveTab(tabId); };
 
 const handleCloseTab = async (e: Event, tabId: string) => { 
@@ -21,7 +87,7 @@ const handleCloseTab = async (e: Event, tabId: string) => {
   store.closeTab(tabId); 
 };
 
-const handleNewTab = async () => { 
+const handleNewTab = async () => {
   try {
     const untitledNumber = await invoke<number>("get_next_untitled_number");
     const name = store.uniqueUntitledName(`Untitled${untitledNumber}`);
@@ -30,6 +96,12 @@ const handleNewTab = async () => {
     console.error("Failed to create new temp file:", error);
     const name = store.uniqueUntitledName("Untitled");
     store.createTab(name, "", null, "plaintext", true);
+  }
+  await nextTick();
+  const el = tabsContainerRef.value;
+  if (el) {
+    el.scrollLeft = el.scrollWidth;
+    updateScrollButtons();
   }
 };
 
@@ -60,7 +132,10 @@ const handleDoubleClick = (e: MouseEvent) => {
 
 <template>
   <div class="tab-bar">
-    <div class="tabs-container" @dblclick="handleDoubleClick">
+    <button class="scroll-btn" :disabled="!canScrollLeft" @click="scrollLeft" title="Scroll left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div ref="tabsContainerRef" class="tabs-container" @dblclick="handleDoubleClick">
       <div v-for="tab in store.state.tabs" :key="tab.id" class="tab" :class="{ active: tab.id === store.state.activeTabId }" @click="handleTabClick(tab.id)" @mousedown="handleMiddleClick($event, tab.id)">
         <span class="tab-icon">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
@@ -75,6 +150,9 @@ const handleDoubleClick = (e: MouseEvent) => {
         </button>
       </div>
     </div>
+    <button class="scroll-btn" :disabled="!canScrollRight" @click="scrollRight" title="Scroll right">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <button class="new-tab-btn" @click="handleNewTab" title="New Tab (⌘N)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
@@ -94,7 +172,7 @@ const handleDoubleClick = (e: MouseEvent) => {
 
 <style scoped>
 .tab-bar { height: var(--tab-height); background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); display: flex; align-items: flex-end; padding: 0 8px; gap: 4px; overflow: hidden; }
-.tabs-container { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.tabs-container { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-right: 12px; }
 .tabs-container::-webkit-scrollbar { height: 3px; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--bg-tertiary); border-radius: 6px 6px 0 0; cursor: pointer; min-width: 120px; max-width: 200px; transition: all 0.15s; border: 1px solid transparent; border-bottom: none; position: relative; }
 .tab:hover { background: var(--bg-hover); }
@@ -108,6 +186,9 @@ const handleDoubleClick = (e: MouseEvent) => {
 .close-btn { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--text-muted); opacity: 0; transition: all 0.1s; flex-shrink: 0; }
 .tab:hover .close-btn { opacity: 1; }
 .close-btn:hover { background: var(--bg-active); color: var(--text-primary); }
+.scroll-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text-muted); margin-bottom: 4px; transition: all 0.15s; flex-shrink: 0; cursor: pointer; }
+.scroll-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+.scroll-btn:disabled { opacity: 0.3; cursor: default; }
 .new-tab-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--text-muted); margin-bottom: 4px; transition: all 0.15s; flex-shrink: 0; }
 .new-tab-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
