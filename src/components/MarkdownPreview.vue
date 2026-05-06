@@ -16,9 +16,18 @@ const getMermaidTheme = (): "default" | "dark" => {
   return darkThemes.has(theme) ? "dark" : "default";
 };
 
+const escapeHtml = (str: string): string =>
+  str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
 mermaid.initialize({
   startOnLoad: false,
   theme: getMermaidTheme(),
+  securityLevel: "strict",
 });
 
 let isMounted = true;
@@ -53,7 +62,7 @@ const renderMermaidDiagrams = async () => {
       if (!isMounted || currentGeneration !== renderGeneration) return;
       pre.outerHTML = `<div class="mermaid-error">
   <div class="mermaid-error-title">Mermaid syntax error</div>
-  <pre><code class="language-mermaid">${code}</code></pre>
+  <pre><code class="language-mermaid">${escapeHtml(code)}</code></pre>
 </div>`;
     }
   }
@@ -81,6 +90,7 @@ watch(
     mermaid.initialize({
       startOnLoad: false,
       theme: getMermaidTheme(),
+      securityLevel: "strict",
     });
     htmlContent.value = renderMarkdown(props.content);
     renderMermaidDiagrams().catch((err) => console.error("Mermaid render failed:", err));
