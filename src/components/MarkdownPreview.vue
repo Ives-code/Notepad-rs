@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { watch, ref, nextTick } from "vue";
+import { watch, ref, nextTick, onUnmounted } from "vue";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import mermaid from "mermaid";
+import { useEditorStore } from "../stores/editor";
 
 const props = defineProps<{ content: string }>();
 const htmlContent = ref("");
+const store = useEditorStore();
 
 const darkThemes = new Set(["tokyo-night", "dracula", "one-dark"]);
 
 const getMermaidTheme = (): "default" | "dark" => {
-  const theme = document.body.getAttribute("data-theme") || "github-light";
+  const theme = store.state.theme;
   return darkThemes.has(theme) ? "dark" : "default";
 };
 
@@ -19,32 +21,40 @@ mermaid.initialize({
   theme: getMermaidTheme(),
 });
 
+let isMounted = true;
+let renderGeneration = 0;
+let mermaidIdCounter = 0;
+
 const renderMermaidDiagrams = async () => {
+  const currentGeneration = ++renderGeneration;
   await nextTick();
+  if (!isMounted || currentGeneration !== renderGeneration) return;
+
   const container = document.querySelector(".markdown-preview-content");
   if (!container) return;
 
   const nodes = container.querySelectorAll("pre code.language-mermaid");
   if (nodes.length === 0) return;
 
-  // Re-initialize with current theme in case it changed
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: getMermaidTheme(),
-  });
-
   for (const node of nodes) {
+    if (!isMounted || currentGeneration !== renderGeneration) return;
+
     const pre = node.parentElement;
     if (!pre) continue;
 
     const code = node.textContent || "";
-    const id = `mermaid-${Math.random().toString(36).slice(2, 11)}`;
+    const id = `mermaid-${++mermaidIdCounter}`;
 
     try {
       const { svg } = await mermaid.render(id, code);
+      if (!isMounted || currentGeneration !== renderGeneration) return;
       pre.outerHTML = svg;
     } catch {
-      pre.outerHTML = `<div class="mermaid-error">Mermaid syntax error</div>`;
+      if (!isMounted || currentGeneration !== renderGeneration) return;
+      pre.outerHTML = `<div class="mermaid-error">
+  <div class="mermaid-error-title">Mermaid syntax error</div>
+  <pre><code class="language-mermaid">${code}</code></pre>
+</div>`;
     }
   }
 };
@@ -64,6 +74,21 @@ watch(
   },
   { immediate: true }
 );
+
+watch(
+  () => store.state.theme,
+  () => {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: getMermaidTheme(),
+    });
+    renderMermaidDiagrams();
+  }
+);
+
+onUnmounted(() => {
+  isMounted = false;
+});
 </script>
 
 <template>
@@ -225,13 +250,22 @@ watch(
 }
 
 .mermaid-error {
-  color: #ef4444;
+  color: var(--accent-red);
   font-family: var(--font-mono);
   font-size: 13px;
   padding: 12px;
-  border: 1px dashed #ef4444;
+  border: 1px dashed var(--accent-red);
   border-radius: 6px;
   background: rgba(239, 68, 68, 0.05);
   margin: 12px 0;
+}
+
+.mermaid-error-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.mermaid-error pre {
+  margin: 0;
 }
 </style>
