@@ -70,7 +70,7 @@ watch(
   () => props.content,
   (newContent) => {
     htmlContent.value = renderMarkdown(newContent);
-    renderMermaidDiagrams();
+    renderMermaidDiagrams().catch((err) => console.error("Mermaid render failed:", err));
   },
   { immediate: true }
 );
@@ -82,7 +82,8 @@ watch(
       startOnLoad: false,
       theme: getMermaidTheme(),
     });
-    renderMermaidDiagrams();
+    htmlContent.value = renderMarkdown(props.content);
+    renderMermaidDiagrams().catch((err) => console.error("Mermaid render failed:", err));
   }
 );
 
@@ -256,7 +257,7 @@ onUnmounted(() => {
   padding: 12px;
   border: 1px dashed var(--accent-red);
   border-radius: 6px;
-  background: rgba(239, 68, 68, 0.05);
+  background: color-mix(in srgb, var(--accent-red) 5%, transparent);
   margin: 12px 0;
 }
 
