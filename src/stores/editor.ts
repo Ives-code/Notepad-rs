@@ -88,6 +88,15 @@ export const useEditorStore = () => {
     scrollTop: number = 0,
     existingId?: string // 用于恢复临时文件时使用原有 ID
   ): Tab => {
+    // 恢复会话时沿用磁盘上的 tab-N，但必须把 nextTabId 抬到「已出现的最大 N + 1」，
+    // 否则新建仍会生成 tab-1、tab-2…，与已恢复标签 id 重复；activeTab 用 find 会总命中第一个同 id，表现为「新标签内容与旧标签串台」。
+    if (existingId) {
+      const m = /^tab-(\d+)$/.exec(existingId);
+      if (m) {
+        const minNext = parseInt(m[1], 10) + 1;
+        if (minNext > state.nextTabId) state.nextTabId = minNext;
+      }
+    }
     const id = existingId || `tab-${state.nextTabId++}`;
     const tab: Tab = {
       id,
