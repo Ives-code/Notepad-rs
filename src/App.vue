@@ -10,6 +10,7 @@ import TabBar from "./components/TabBar.vue";
 import Editor from "./components/Editor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import WelcomeScreen from "./components/WelcomeScreen.vue";
+import MarkdownPreview from "./components/MarkdownPreview.vue";
 import { useEditorStore } from "./stores/editor";
 
 const store = useEditorStore();
@@ -390,7 +391,7 @@ watch(() => store.state.theme, applyTheme);
   >
     <MenuBar />
     <TabBar />
-    <main class="editor-area">
+    <main class="editor-area" :class="{ 'preview-active': store.state.previewMode }">
       <Editor
         v-if="store.activeTab.value"
         :key="store.activeTab.value.id"
@@ -398,6 +399,10 @@ watch(() => store.state.theme, applyTheme);
         @cursor-change="updateCursor"
       />
       <WelcomeScreen v-else />
+      <MarkdownPreview
+        v-if="store.activeTab.value && store.state.previewMode"
+        :content="store.activeTab.value.content"
+      />
     </main>
     <StatusBar
       :line="cursorPosition.line"
@@ -472,5 +477,15 @@ watch(() => store.state.theme, applyTheme);
 
 .drop-message p {
   margin: 0;
+}
+
+.editor-area.preview-active {
+  display: flex;
+  flex-direction: row;
+}
+
+.editor-area.preview-active > * {
+  flex: 1;
+  min-width: 0;
 }
 </style>
