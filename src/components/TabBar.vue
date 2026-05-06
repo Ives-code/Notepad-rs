@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { useEditorStore } from "../stores/editor";
+import { useI18n } from "../i18n";
 
 const store = useEditorStore();
+const { t } = useI18n();
 const handleTabClick = (tabId: string) => { store.setActiveTab(tabId); };
 
 const handleCloseTab = async (e: Event, tabId: string) => { 
@@ -53,6 +56,8 @@ const handleDoubleClick = (e: MouseEvent) => {
     handleNewTab();
   }
 };
+
+const isMarkdown = computed(() => store.activeTab.value?.language === "markdown");
 </script>
 
 <template>
@@ -75,6 +80,18 @@ const handleDoubleClick = (e: MouseEvent) => {
     <button class="new-tab-btn" @click="handleNewTab" title="New Tab (⌘N)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
+    <button
+      v-if="isMarkdown"
+      class="preview-btn"
+      :class="{ active: store.state.previewMode }"
+      @click="store.togglePreviewMode()"
+      :title="t.togglePreview"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
   </div>
 </template>
 
@@ -96,4 +113,27 @@ const handleDoubleClick = (e: MouseEvent) => {
 .close-btn:hover { background: var(--bg-active); color: var(--text-primary); }
 .new-tab-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--text-muted); margin-bottom: 4px; transition: all 0.15s; flex-shrink: 0; }
 .new-tab-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.preview-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.preview-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.preview-btn.active {
+  background: var(--accent-blue);
+  color: var(--bg-primary);
+}
 </style>
